@@ -1,4 +1,4 @@
-use crate::Rgb;
+use crate::{Rgb, util::get_distance};
 use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq, Hash, Eq)]
@@ -32,4 +32,22 @@ impl Grid {
     pub fn get(&self, x: usize, y: usize) -> u8 {
         self.pixels[y * self.width + x]
     }
+
+    pub fn set(&mut self, x: usize, y: usize, value: u8) {
+        self.pixels[y * self.width + x] = value;
+    }
+}
+
+fn build_color_distance_matrix(color_palette: &[Rgb]) -> Vec<Vec<f32>> {
+    let size = color_palette.len();
+    let mut color_distance: Vec<Vec<f32>> = vec![vec![0.0; size]; size];
+
+    for (j, c2) in color_palette.iter().enumerate() {
+        for (i, c1) in color_palette.iter().enumerate() {
+            let d = get_distance(c1, c2);
+            color_distance[i][j] = d;
+            color_distance[j][i] = d;
+        }
+    }
+    color_distance
 }

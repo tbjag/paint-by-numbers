@@ -3,6 +3,8 @@ use std::vec;
 
 use crate::Rgb;
 
+use crate::util::get_distance;
+
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::index;
@@ -20,16 +22,6 @@ pub fn preprocess(pixels: &mut [Rgb]) {
         pixel.g = pixel.g >> BITS_CHOP << BITS_CHOP;
         pixel.b = pixel.b >> BITS_CHOP << BITS_CHOP;
     }
-}
-
-fn get_distance(a: &Rgb, b: &Rgb) -> f32 {
-    let (r, g, b) = (
-        // learn tuple destructure with structs
-        a.r as i32 - b.r as i32,
-        a.g as i32 - b.g as i32,
-        a.b as i32 - b.b as i32,
-    );
-    ((r * r + g * g + b * b) as f32).sqrt()
 }
 
 fn count_colors(pixels: &[Rgb]) -> Vec<(Rgb, u32)> {

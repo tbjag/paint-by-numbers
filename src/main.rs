@@ -1,5 +1,6 @@
 mod colors;
 mod kmeans;
+mod util;
 
 use image::{ImageBuffer, ImageReader};
 
