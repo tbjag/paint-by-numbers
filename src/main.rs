@@ -1,9 +1,12 @@
-mod kmeans;
 mod colors;
+mod kmeans;
 
 use image::{ImageBuffer, ImageReader};
 
-use crate::{colors::{Grid, repaint}, kmeans::{preprocess, run_kmeans}};
+use crate::{
+    colors::Grid,
+    kmeans::{preprocess, run_kmeans},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Hash, Eq)]
 pub struct Rgb {
@@ -26,6 +29,7 @@ fn main() {
 
     let raw_img = raw_img.into_rgb8(); //consume as we dont need it anymore
 
+    // pixels is shortlived? what do?
     let mut pixels: Vec<Rgb> = Vec::with_capacity(width * height);
     for rgb in raw_img.pixels() {
         // @TODO can prob make this a map function
@@ -38,12 +42,11 @@ fn main() {
 
     preprocess(&mut pixels);
     let (color_palette, color_lookup) = run_kmeans(&mut pixels, k);
-    let _grid = Grid::new(&pixels, &color_lookup, width, height);
-    repaint(&mut pixels, color_palette, &color_lookup);
+    let grid = Grid::new(&pixels, &color_lookup, width, height);
 
     let output = ImageBuffer::from_fn(width as u32, height as u32, |x, y| {
-        let idx = y as usize * width + x as usize;
-        image::Rgb([pixels[idx].r, pixels[idx].g, pixels[idx].b])
+        let c = color_palette[grid.get(x as usize, y as usize) as usize];
+        image::Rgb([c.r, c.g, c.b])
     });
     output.save("output/out.png").expect("failed saving image");
     println!("saved image!");
