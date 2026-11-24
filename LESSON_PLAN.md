@@ -124,19 +124,17 @@ Notes on `archive/fill.odin` to keep in mind when porting:
   - Done when the quantized PNG looks right (decided 2026-11-16: no need to match the Odin output, this isn't a pure port).
   - Concepts: `&[T]` vs `&mut [T]`, ownership, `#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]`, `mod` files, `HashMap`, `--release`.
   - Reading: Book ch. 4, 5, 7, 8.
-- [ ] **M2: Color map.** `colors_by_index: Vec<Rgb>` plus a `Grid<u8>` of indices; facets compare a `u8` index, not an `Rgb`.
-  - Done when the index grid renders back to the same PNG.
-  - Concepts: generics (`struct Grid<T>`), `impl` blocks, maybe the `Index` trait.
-  - Reading: Book ch. 10.1.
-- [ ] **M3: Facet building.** Port the Odin fill, then add single-pass seeding, `facet_map: Grid<u32>`, bbox,
-  neighbours (a second pass over border points), and return a `FacetResult`.
-  - Done when a debug PNG shows a random color per facet and tests on 4×4 grids pass (count, sizes, neighbours).
-  - Concepts: `while let Some(i) = stack.pop()`, `HashSet`, `Option`, returning owned data, `#[test]`.
-  - Reading: Book ch. 11.
-- [ ] **M4: Narrow-strip cleanup and facet reduction** (merge facets under 20 px).
-  - Done when small specks disappear from the debug PNG.
-  - Concepts (main borrow-checker module): `Vec<Option<Facet>>`, the index pattern, `.clone()`, splitting borrows, `sort_by`.
-  - Reading: revisit Book ch. 4 and 8.
+- [x] **M2: Color map.** (done 2026-11-24: `Grid` renders the identical PNG, sha256 `ead666f3...` on `hawaii.jpg`; `repaint` removed; concrete `Grid` of `u8`, generics deferred to M4.) `colors_by_index: Vec<Rgb>` plus a `Grid` of indices; facets compare a `u8` index, not an `Rgb`.
+  - Concepts: `impl` blocks, `Grid::new`/`get` (`y * width + x`), generics deferred.
+- [ ] **M3: Narrow-strip pixel cleanup** (`colorreductionmanagement.ts:250-281`; reordered 2026-11-24 because the TS pipeline runs cleanup *before* facet building). Build the `k × k` color distance matrix, then one in-place pass over interior pixels (`1..size-1`) with the top/bottom and left/right strip rules.
+  - Done when a `#[test]` on a tiny hand-made grid passes (e.g. a 1-pixel vertical strip is replaced by the closer neighbor color) and speckles/strips disappear in the debug PNG.
+  - Concepts: `Grid::set`, `Option<u8>` from `get` (maybe, edges are skipped by the TS), `Vec<Vec<f64>>` vs flat table, `usize` casts for `u8` indices, `#[test]`.
+  - Reading: Book ch. 11 (tests), ch. 6.1 (`Option`).
+  - Later: TS runs this up to 3 times, each followed by facet building and reduction; one pass is enough for now.
+- [ ] **M4: Facet building and reduction.** Port the Odin fill, then add single-pass seeding, `facet_map: Grid<u32>` (make `Grid` generic here), bbox, neighbours (a second pass over border points), return a `FacetResult`; then merge facets under 20 px.
+  - Done when a debug PNG shows a random color per facet, tests on 4×4 grids pass (count, sizes, neighbours), and small specks disappear after reduction.
+  - Concepts: `while let Some(i) = stack.pop()`, `HashSet`, `Option`, returning owned data, `Grid<T>`; the main borrow-checker part: `Vec<Option<Facet>>`, the index pattern, `.clone()`, splitting borrows, `sort_by`.
+  - Reading: Book ch. 10.1, revisit ch. 4 and 8.
 - [ ] **M5: Border tracing** (`facetBorderTracer.ts`, the hardest algorithm).
   - Done when each facet's outline is drawn as a closed path.
   - Concepts: `enum Orientation` and `match`, enums carrying data.
@@ -157,7 +155,7 @@ Notes on `archive/fill.odin` to keep in mind when porting:
   - Concepts: traits, closures and `FnMut`, lifetimes.
   - Reading: Book ch. 10.3, 13, 16.
 
-M0–M3 are mostly porting logic I already understand. The genuinely new algorithms start at M4.
+M0–M3 are mostly porting logic I already understand. The genuinely new algorithms start at M4 (facets).
 
 ## Progress notes
 
@@ -253,15 +251,10 @@ Learned this session (with coaching):
 
 Deferred: `Index` trait and associated types (Book ch. 20.2, std `ops::Index`), revisit at M3. `#[derive(Copy)]` on `Grid` was removed (`Vec` isn't `Copy`).
 
-### Next up
+### Next up (2026-11-24)
 
-AI-free mode is on (see the AI-free-first rule). For each item, the learner attempts it through the ladder first.
-
-1. **Finish M2:** render the PNG from `grid` + `color_palette` only (`color_palette[grid.get(x, y) as usize]`), not via `repaint`. Then drop `repaint` and check what `pixels` is still used for. Compare sha256 of `output/out.png` with `ead666f3...` on `hawaii.jpg`. Done when identical.
-2. Open questions for the learner: keep `lookup` after the grid exists? Does `Grid` need `height` stored? Why is `_grid` hiding the unused warning?
-3. Run `cargo fmt` and `cargo clippy`. Commit.
-4. Then M3 (facet building, Book ch. 11). Probe first.
-5. Recheck `as` casts when next touched (`usize as u8` for palette index is fine while `k` is small). Still unprobed: `--release` details beyond the command.
+M2 committed. Plan reordered: M3 is now narrow-strip pixel cleanup, M4 facet building + reduction. Open M2 notes: `Grid` keeps `height` (neighbour bounds checks need it); `get` may become `Option<u8>` (`get(width, 0)` silently returns the next row's first pixel, learner predicted this correctly except "up" vs "down"); answer the `lookup`-after-grid question and consider returning a grid from `run_kmeans`.
+M3 order: probe quiz, then `Grid::set`, color distance table, the loop, a test.
 
 ## Rust shifts from Go/Python/Odin
 
@@ -286,3 +279,4 @@ AI-free mode is on (see the AI-free-first rule). For each item, the learner atte
 | 2026-11-17 | M1 finish (AI-free mode) | Found `SeedableRng`/`make_rng` in docs; typo-diagnosed a path; fixed the trait-inference error from compiler output; verified determinism by hashing and a changed seed; correct overflow arithmetic; knew debug panics, release wraps; reasoned `counts` as `i64` for the division | Rungs climbed alone: 1-3 (error, docs, source). Gaps: `&mut` as a pointer vs the value (predicted `6 5`, was `6 6`); type vs reference-to-type (`y` is `&mut i32`); inference with trait methods (needs a named type); `StdRng` isn't from Rust's `std`; didn't check that `testinput.png` is too small to test the RNG until prompted |
 | 2026-11-10 | M0 build | Shipped M0 independently after doc-navigation coaching; correctly pushed back on premature `usize` advice, then chose `usize` with boundary casts | Finding methods in docs (trait vs inherent, struct-level examples): improving. Tuple struct field syntax: taught |
 | 2026-11-18 | M2 probe (generics/impl/Index) | Monomorphization: one compiled copy per concrete type (Q1); `T` not `Copy` can't move out of a `Vec` by index (Q3). After a scratch-file exercise: `impl<T>` declares, `Grid<T>` uses; `impl Grid<u8>` needs no declaration | `impl Grid<T>` without declaring `T` ("i dont know"); `Index` trait and associated types (unsure, deferred to M3 by learner choice). Also: `x * width + y` (should be `y * width + x`); thought `assignments` had one entry per pixel (it's per unique color); repainting before building the grid broke the lookup. Rungs climbed alone: 1 (read errors); asked AI early on associated types and the 2D index formula |
+| 2026-11-24 | M3 probe (pixel cleanup) | In-place writes are seen by later reads (Q1); `u8` index needs `as usize` (Q2); `&Grid` can't call `&mut self` methods, needs `&mut Grid` (Q3); `#[test]` + `#[cfg(test)]` + `cargo test` passes unless it panics (Q4). Also: predicted `get(width, 0)` wraps to the next row (said "up", it's down) | None found; all 4 correct. Rungs: n/a (quiz). Next probe should escalate: `Option` handling in the loop, `checked_sub`, `Vec<Vec<f64>>` vs flat |
