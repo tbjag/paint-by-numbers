@@ -1,6 +1,82 @@
+#include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
-int main (void) {
-	printf("Hello World");
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb_image.h>
+
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
+#define STB_DS_IMPLEMENTATION
+#include "stb_ds.h"
+
+const uint8_t BITS_CHOP = 2;
+const int K = 10;
+
+typedef struct {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+} RGB;
+
+// typedef struct {
+//     color_palette 
+// } Kmeans;
+
+void preprocess(RGB *pixels, int img_size) {
+    for (int i = 0; i < img_size; i++) {
+        pixels[i].r = pixels[i].r >> BITS_CHOP << BITS_CHOP;
+        pixels[i].g = pixels[i].g >> BITS_CHOP << BITS_CHOP;
+        pixels[i].b = pixels[i].b >> BITS_CHOP << BITS_CHOP;
+    } 
+}
+
+
+void kmeans(RGB *pixels, int k, int img_size) {
+    //count colors
+    struct {
+        RGB key;
+        int value;
+    } *color_counts = NULL;
+
+    for (int i = 0; i < img_size; i++) {
+        int current = hmget(color_counts, pixels[i]);
+        hmput(color_counts, pixels[i], current + 1);
+    }
+    
+    for (int i = 0; i < hmlen(color_counts); i++) {
+        RGB c = color_counts[i].key;
+        printf("RGB(%u, %u, %u) -> %d\n", c.r, c.g, c.b, color_counts[i].value);
+    }
+    
+}
+
+int main (void) { //@todo take in cli args for images
+    int width, height;
+
+    uint8_t *img = (uint8_t *)stbi_load("images/hawaii.jpg", &width, &height, NULL, 3);
+    if (!img) { //@todo display image error handling
+        printf("Failed to load image\n");
+    }
+
+    printf("width: %d, height: %d\n", width, height);
+
+    RGB *pixels = (RGB *)img;
+    int img_size = width * height;
+
+    preprocess(pixels, img_size);
+    // run k-means
+    kmeans(pixels,K,img_size); // return color palette and lookup
+    // create grid?
+
+    int x = 10, y = 20;
+    RGB p = pixels[y * width + x];
+
+    printf("R: %u, G: %u, B: %u\n", p.r, p.g, p.b);
+
+    stbi_write_png("output/out.png", width, height, 3, img, width * 3);
+    stbi_image_free(img);
+
 	return 0;
 }
