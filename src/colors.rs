@@ -51,3 +51,6 @@ fn build_color_distance_matrix(color_palette: &[Rgb]) -> Vec<Vec<f32>> {
     }
     color_distance
 }
+
+// write tests here
+// claude --resume e59850c9-0c78-439c-93e9-336f5b14e0df
