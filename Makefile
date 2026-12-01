@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra
 LDFLAGS = -lm
 
 TARGET = pbn
-SRCS = main.c
+SRCS = main.c rand.c
 
 all: $(TARGET)
 

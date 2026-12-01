@@ -1,6 +1,10 @@
+#include "rand.h"
+#include <math.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
+#include <stdlib.h>
+#include <time.h>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
@@ -11,8 +15,10 @@
 #define STB_DS_IMPLEMENTATION
 #include "stb_ds.h"
 
+//@todo what is _t & do variables like int overflow?
 const uint8_t BITS_CHOP = 2;
 const int K = 10;
+const float_t DELTA_DIFF = 1;
 
 typedef struct {
     uint8_t r;
@@ -32,6 +38,10 @@ void preprocess(RGB *pixels, int img_size) {
     } 
 }
 
+// what is this _t
+float_t step_kmeans() {
+    return 0;
+}
 
 void kmeans(RGB *pixels, int k, int img_size) {
     //count colors
@@ -43,12 +53,30 @@ void kmeans(RGB *pixels, int k, int img_size) {
     for (int i = 0; i < img_size; i++) {
         int current = hmget(color_counts, pixels[i]);
         hmput(color_counts, pixels[i], current + 1);
-    }
+    } // we should sort this
     
     for (int i = 0; i < hmlen(color_counts); i++) {
         RGB c = color_counts[i].key;
         printf("RGB(%u, %u, %u) -> %d\n", c.r, c.g, c.b, color_counts[i].value);
     }
+
+    // randomly sample indices
+    srand((unsigned int)time(NULL));
+    int centroid_idxs[k];
+    sample_knuth(0, img_size, k, centroid_idxs);
+
+    RGB centroids[k];
+    for (int i = 0; i < k; i++) {
+        // we treat the color counts as an array
+        centroids[i] = color_counts[centroid_idxs[i]].key;
+    }
+
+    int assignments[img_size];
+    int diff = step_kmeans();
+    while (diff > DELTA_DIFF) {
+        diff = step_kmeans();
+    }
+    
     
 }
 
