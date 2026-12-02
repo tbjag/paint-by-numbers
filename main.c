@@ -1,10 +1,12 @@
 #include "rand.h"
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include "float.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
@@ -26,6 +28,11 @@ typedef struct {
     uint8_t b;
 } RGB;
 
+typedef struct {
+    RGB key;
+    int value;
+} Color_Count;
+
 // typedef struct {
 //     color_palette 
 // } Kmeans;
@@ -38,32 +45,53 @@ void preprocess(RGB *pixels, int img_size) {
     } 
 }
 
+float_t get_distance(RGB *x, RGB *y) {
+    int r = (int)x->r - (int)y->r;
+    int g = (int)x->g - (int)y->g;
+    int b = (int)x->b - (int)y->b;
+    float res = (float_t)(r*r + g*g + b*b);
+    return sqrtf(res);
+}
+
 // what is this _t
-float_t step_kmeans() {
+float_t step_kmeans(int count, Color_Count *color_count, RGB *centroids, int *assignments)  {
+    float_t min_distance;
+    int min_dist_centroid_idx;
+    float_t distance;
+    for (int i = 0; i < count; i++) {
+        min_dist_centroid_idx = 0;
+        min_distance = FLT_MAX;
+        for (int centroid_idx = 0; centroid_idx < K; centroid_idx++) {
+            distance = get_distance(&color_count[i].key, &centroids[centroid_idx]);
+            if (distance < min_distance) {
+                min_dist_centroid_idx = centroid_idx;
+                min_distance = distance;
+            }
+        }
+        assignments[i] = min_dist_centroid_idx;
+    }
+
+    
     return 0;
 }
 
 void kmeans(RGB *pixels, int k, int img_size) {
     //count colors
-    struct {
-        RGB key;
-        int value;
-    } *color_counts = NULL;
-
+    Color_Count *color_counts = NULL;
     for (int i = 0; i < img_size; i++) {
         int current = hmget(color_counts, pixels[i]);
         hmput(color_counts, pixels[i], current + 1);
-    } // we should sort this
+    } // we should sort this here to 
     
-    for (int i = 0; i < hmlen(color_counts); i++) {
-        RGB c = color_counts[i].key;
-        printf("RGB(%u, %u, %u) -> %d\n", c.r, c.g, c.b, color_counts[i].value);
-    }
+    // for (int i = 0; i < hmlen(color_counts); i++) {
+    //     RGB c = color_counts[i].key;
+    //     printf("RGB(%u, %u, %u) -> %d\n", c.r, c.g, c.b, color_counts[i].value);
+    // }
 
     // randomly sample indices
     srand((unsigned int)time(NULL));
     int centroid_idxs[k];
-    sample_knuth(0, img_size, k, centroid_idxs);
+    sample_knuth(0, hmlen(color_counts), k, centroid_idxs);
 
     RGB centroids[k];
     for (int i = 0; i < k; i++) {
@@ -71,10 +99,12 @@ void kmeans(RGB *pixels, int k, int img_size) {
         centroids[i] = color_counts[centroid_idxs[i]].key;
     }
 
+    printf("HERE\n");
     int assignments[img_size];
-    int diff = step_kmeans();
+    float_t diff = step_kmeans(hmlen(color_counts), color_counts, centroids, assignments);
     while (diff > DELTA_DIFF) {
-        diff = step_kmeans();
+        printf("diffing\n");
+        diff = step_kmeans(hmlen(color_counts), color_counts, centroids, assignments);
     }
     
     
