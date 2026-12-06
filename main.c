@@ -1,4 +1,3 @@
-#include "rand.h"
 #include <float.h>
 #include <math.h>
 #include <stddef.h>
@@ -6,8 +5,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 #include "float.h"
+#include "kmeans.h"
+#include "types.h"
 
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
@@ -19,31 +19,6 @@
 #include "stb_ds.h"
 
 //@todo what is _t & do variables like int overflow?
-const uint8_t BITS_CHOP = 2;
-#define K 10
-const float_t DELTA_DIFF = 1;
-
-typedef struct {
-    uint8_t r;
-    uint8_t g;
-    uint8_t b;
-} RGB;
-
-typedef struct {
-    int r;
-    int g;
-    int b;
-} RGB_Sum;
-
-typedef struct {
-    RGB key;
-    int value;
-} Color_Count;
-
-typedef struct {
-    RGB     *centroids;
-    Color_Count lookup;
-} Kmeans;
 
 void preprocess(RGB *pixels, int img_size) {
     for (int i = 0; i < img_size; i++) {
@@ -53,95 +28,69 @@ void preprocess(RGB *pixels, int img_size) {
     } 
 }
 
-float_t get_distance(RGB *x, RGB *y) {
-    int r = (int)x->r - (int)y->r;
-    int g = (int)x->g - (int)y->g;
-    int b = (int)x->b - (int)y->b;
-    float res = (float_t)(r*r + g*g + b*b);
-    return sqrtf(res);
+void build_distance_matrix(float_t *matrix, Color_Count *color_palette) {
+    // will take in a single array and we run manipulation to create 2D
+    int size = hmlen(color_palette);
+    float_t distance;
+    RGB c1, c2;
+    for (int j = 0; j < size; j++) {
+        for (int i = 0; i < size; i++) {
+            c1 = color_palette[j].key;
+            c2 = color_palette[i].key;
+            distance = get_distance(&c1, &c2);
+            matrix[i * size + j] = distance;
+            matrix[j * size + i] = distance;
+        }
+    }
 }
 
-// what is this _t
-float_t step_kmeans(int count, Color_Count *color_counts, RGB *centroids, int *assignments){
-    // assignment
-    float_t min_distance = 0;
-    int min_dist_centroid_idx = 0;
-    float_t distance = 0;
-    for (int i = 0; i < count; i++) {
-        min_dist_centroid_idx = 0;
-        min_distance = FLT_MAX;
-        for (int centroid_idx = 0; centroid_idx < K; centroid_idx++) {
-            distance = get_distance(&color_counts[i].key, &centroids[centroid_idx]);
-            if (distance < min_distance) {
-                min_dist_centroid_idx = centroid_idx;
-                min_distance = distance;
+int rgb_equal(const RGB *a, const RGB *b) {
+    if (a == NULL || b == NULL) {
+        return 0;
+    }
+    return a->r == b->r && 
+           a->g == b->g && 
+           a->b == b->b;
+}
+
+
+void strip_pixel(uint8_t *idx, int height, int width, float_t *matrix) {
+    for (int y = 1; y < height - 1; y++) {
+        for (int x = 1; x < width - 1; x++) {
+            int cur = idx[y * width + x];
+            int top = idx[(y - 1) * width + x];
+            int bottom = idx[(y + 1) * width + x];
+            int left = idx[y * width + x -1];
+            int right = idx[y * width + x + 1];
+
+            if (cur != top && cur != bottom && cur != left && cur != right) {
+                // do nothing
+            } else if (cur != top && cur != bottom) {
+                if (matrix[cur * K + top] < matrix[cur * K + bottom]) {
+                    idx[y * width + x] = top;
+                } else {
+                    idx[y * width + x] = bottom;
+                }
+            } else if (cur != left && cur != right) {
+                if (matrix[cur * K + left] < matrix[cur * K + right]) {
+                    idx[y * width + x] = left;
+                } else {
+                    idx[y * width + x] = right;
+                }
             }
         }
-        assignments[i] = min_dist_centroid_idx;
     }
-
-    RGB_Sum centroid_sums[K]= {0};
-    int centroid_counts[K] = {0};
-    for (int i = 0; i < count; i++) {
-        RGB pixel = color_counts[i].key;
-        int pixel_count = color_counts[i].value;
-        int centroid_idx = assignments[i];
-        centroid_sums[centroid_idx].r += (int)pixel.r * pixel_count;
-        centroid_sums[centroid_idx].g += (int)pixel.g * pixel_count;
-        centroid_sums[centroid_idx].b += (int)pixel.b * pixel_count;
-        centroid_counts[centroid_idx] += pixel_count;
-    }
-
-    float_t total_distance = 0;
-    for (int i = 0; i < K; i++) {
-        if (centroid_counts[i] == 0) {
-            continue;
-        }
-        int num_pixels = centroid_counts[i];
-        uint8_t r = (uint8_t)(centroid_sums[i].r / num_pixels);
-        uint8_t g = (uint8_t)(centroid_sums[i].g / num_pixels);
-        uint8_t b = (uint8_t)(centroid_sums[i].b / num_pixels);
-
-        RGB new_centroid = {.r=r, .g=g, .b=b};
-        total_distance += get_distance(&centroids[i], &new_centroid);
-        centroids[i] = new_centroid;
-    }
-    
-    return total_distance;
+        
 }
 
-Kmeans kmeans(RGB *pixels, int img_size) {
-    //count colors
-    Color_Count *color_counts = NULL;
-    for (int i = 0; i < img_size; i++) {
-        int current = hmget(color_counts, pixels[i]);
-        hmput(color_counts, pixels[i], current + 1);
-    } //@todo we should sort this here to
+void pixel_cleanup(Color_Count *color_palette){
+    // create distance matrix
+    int color_palette_size = hmlen(color_palette_size);
+    float_t *distance_matrix = calloc(color_palette_size * color_palette_size, sizeof(float_t));
+    build_distance_matrix(distance_matrix, color_palette);
 
-    // randomly sample indices
-    srand((unsigned int)time(NULL));
-    int centroid_idxs[K];
-    sample_knuth(0, hmlen(color_counts) - 1, K, centroid_idxs);
-
-    RGB centroids[K];
-    for (int i = 0; i < K; i++) {
-        // we treat the color counts as an array
-        centroids[i] = color_counts[centroid_idxs[i]].key;
-    }
+    // have to build a map of 
     
-    int *assignments = calloc(hmlen(color_counts), sizeof(int));
-    float_t diff = step_kmeans(hmlen(color_counts), color_counts, centroids, assignments);
-    while (diff > DELTA_DIFF) {
-        diff = step_kmeans(hmlen(color_counts), color_counts, centroids, assignments);
-    }
-    
-    Color_Count *lookup = NULL;
-    for (int i = 0; i < hmlen(color_counts); i++) {
-        hmput(lookup, color_counts[i].key, assignments[i]);
-    }
-    printf("Finished assigning!\n");
-    Kmeans kmeans = {.centroids=centroids, .lookup=*lookup};
-    return kmeans;
 }
 
 int main (void) { //@todo take in cli args for images
@@ -159,10 +108,14 @@ int main (void) { //@todo take in cli args for images
     int img_size = width * height;
 
     preprocess(pixels, img_size);
-    // run k-means
-    kmeans(pixels, img_size); // return color palette and lookup
+    Kmeans k_means = kmeans(pixels, img_size);
 
+    for (int i = 0; i < img_size; i++) {
+        int idx = hmget(k_means.lookup, pixels[i]);
+        pixels[i] = k_means.centroids[idx];
+    }
 
+    
 //     int x = 10, y = 20;
 //     RGB p = pixels[y * width + x];
 // 

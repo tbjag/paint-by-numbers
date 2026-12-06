@@ -1,9 +1,9 @@
 CC = gcc
-CFLAGS = -Wall -Wextra
+CFLAGS = -Wall -Wextra -I/usr/include/stb
 LDFLAGS = -lm
 
 TARGET = pbn
-SRCS = main.c rand.c
+SRCS = main.c kmeans.c rand.c
 
 all: $(TARGET)
 
