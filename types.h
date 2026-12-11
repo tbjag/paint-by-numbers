@@ -22,7 +22,7 @@ typedef struct {
 } Color_Count;
 
 typedef struct {
-    RGB     *centroids;
+    RGB         *centroids;
     Color_Count *lookup;
 } Kmeans;
 

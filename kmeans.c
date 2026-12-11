@@ -79,18 +79,21 @@ Kmeans kmeans(RGB *pixels, int img_size) {
     int centroid_idxs[K];
     sample_knuth(0, hmlen(color_counts) - 1, K, centroid_idxs);
 
+    // first assign to random centroids
     RGB *centroids = calloc(K, sizeof(RGB));
     for (int i = 0; i < K; i++) {
         // we treat the color counts as an array
         centroids[i] = color_counts[centroid_idxs[i]].key;
     }
-    
+
+    // assignments is an array of ints which hold the indices of the closest centroid
     int *assignments = calloc(hmlen(color_counts), sizeof(int));
     float_t diff = step_kmeans(hmlen(color_counts), color_counts, centroids, assignments);
     while (diff > DELTA_DIFF) {
         diff = step_kmeans(hmlen(color_counts), color_counts, centroids, assignments);
     }
-    
+
+    // create a lookup map between the color_count RGB and assignment of the centroid
     Color_Count *lookup = NULL;
     for (int i = 0; i < hmlen(color_counts); i++) {
         hmput(lookup, color_counts[i].key, assignments[i]);
