@@ -9,7 +9,7 @@
 #include "rand.h"
 #include "types.h"
 
-float_t get_distance(RGB *x, RGB *y) {
+float_t get_distance(rgb *x, rgb *y) {
     int r = (int)x->r - (int)y->r;
     int g = (int)x->g - (int)y->g;
     int b = (int)x->b - (int)y->b;
@@ -18,7 +18,7 @@ float_t get_distance(RGB *x, RGB *y) {
 }
 
 // what is this _t
-float_t step_kmeans(int count, Color_Count *color_counts, RGB *centroids, int *assignments){
+float_t step_kmeans(int count, color_count *color_counts, rgb *centroids, int *assignments){
     // assignment
     float_t min_distance = 0;
     int min_dist_centroid_idx = 0;
@@ -36,10 +36,10 @@ float_t step_kmeans(int count, Color_Count *color_counts, RGB *centroids, int *a
         assignments[i] = min_dist_centroid_idx;
     }
 
-    RGB_Sum centroid_sums[K]= {0};
+    rgb_sum centroid_sums[K]= {0};
     int centroid_counts[K] = {0};
     for (int i = 0; i < count; i++) {
-        RGB pixel = color_counts[i].key;
+        rgb pixel = color_counts[i].key;
         int pixel_count = color_counts[i].value;
         int centroid_idx = assignments[i];
         centroid_sums[centroid_idx].r += (int)pixel.r * pixel_count;
@@ -58,7 +58,7 @@ float_t step_kmeans(int count, Color_Count *color_counts, RGB *centroids, int *a
         uint8_t g = (uint8_t)(centroid_sums[i].g / num_pixels);
         uint8_t b = (uint8_t)(centroid_sums[i].b / num_pixels);
 
-        RGB new_centroid = {.r=r, .g=g, .b=b};
+        rgb new_centroid = {.r=r, .g=g, .b=b};
         total_distance += get_distance(&centroids[i], &new_centroid);
         centroids[i] = new_centroid;
     }
@@ -66,9 +66,9 @@ float_t step_kmeans(int count, Color_Count *color_counts, RGB *centroids, int *a
     return total_distance;
 }
 
-Kmeans kmeans(RGB *pixels, int img_size) {
+Kmeans kmeans(rgb *pixels, int img_size) {
     //count colors
-    Color_Count *color_counts = NULL;
+    color_count *color_counts = NULL;
     for (int i = 0; i < img_size; i++) {
         int current = hmget(color_counts, pixels[i]);
         hmput(color_counts, pixels[i], current + 1);
@@ -80,7 +80,7 @@ Kmeans kmeans(RGB *pixels, int img_size) {
     sample_knuth(0, hmlen(color_counts) - 1, K, centroid_idxs);
 
     // first assign to random centroids
-    RGB *centroids = calloc(K, sizeof(RGB));
+    rgb *centroids = calloc(K, sizeof(rgb));
     for (int i = 0; i < K; i++) {
         // we treat the color counts as an array
         centroids[i] = color_counts[centroid_idxs[i]].key;
@@ -94,7 +94,7 @@ Kmeans kmeans(RGB *pixels, int img_size) {
     }
 
     // create a lookup map between the color_count RGB and assignment of the centroid
-    Color_Count *lookup = NULL;
+    color_count *lookup = NULL;
     for (int i = 0; i < hmlen(color_counts); i++) {
         hmput(lookup, color_counts[i].key, assignments[i]);
     }

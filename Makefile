@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra -I/usr/include/stb
 LDFLAGS = -lm
 
 TARGET = pbn
-SRCS = main.c kmeans.c rand.c
+SRCS = main.c kmeans.c rand.c pixel.c
 
 all: $(TARGET)
 

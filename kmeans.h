@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-float_t get_distance(RGB *x, RGB *y);
-Kmeans kmeans(RGB *pixels, int img_size);
+float_t get_distance(rgb *x, rgb *y);
+Kmeans kmeans(rgb *pixels, int img_size);
 
 #endif
