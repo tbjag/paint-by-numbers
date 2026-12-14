@@ -5,6 +5,14 @@
 #include <stdio.h>
 #include "stb_ds.h"
 
+void preprocess(rgb *pixels, int img_size) {
+    for (int i = 0; i < img_size; i++) {
+        pixels[i].r = pixels[i].r >> BITS_CHOP << BITS_CHOP;
+        pixels[i].g = pixels[i].g >> BITS_CHOP << BITS_CHOP;
+        pixels[i].b = pixels[i].b >> BITS_CHOP << BITS_CHOP;
+    } 
+}
+
 void build_distance_matrix(float_t *matrix, rgb *color_palette) {
     // will take in a single array and we run manipulation to create 2D
     float_t distance;

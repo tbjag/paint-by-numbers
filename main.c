@@ -1,4 +1,5 @@
 #include <float.h>
+#include <limits.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -21,12 +22,9 @@
 
 //@todo what is _t & do variables like int overflow?
 
-void preprocess(rgb *pixels, int img_size) {
-    for (int i = 0; i < img_size; i++) {
-        pixels[i].r = pixels[i].r >> BITS_CHOP << BITS_CHOP;
-        pixels[i].g = pixels[i].g >> BITS_CHOP << BITS_CHOP;
-        pixels[i].b = pixels[i].b >> BITS_CHOP << BITS_CHOP;
-    } 
+bounding_box new_bbox() {
+    bounding_box bbox = {.min_x = INT_MAX, .min_y = INT_MAX, .max_x = -1, .max_y = -1};
+    return bbox;
 }
 
 int main (void) { //@todo take in cli args for images
@@ -50,8 +48,16 @@ int main (void) { //@todo take in cli args for images
     pixel_cleanup(&k_means, height, width, pixels, color_idx);
 
     // time to build facets
-    // facet f;
-    // f.color = color_idx[0];
+    facet f;
+    f.color = color_idx[0];
+    f.bbox = new_bbox();
+    f.border_points = NULL;
+    f.neighbour_facet_dirty = false;
+    f.neighbour_facets = NULL;
+
+
+
+
     
 
     for (int i = 0; i < img_size; i++) {
