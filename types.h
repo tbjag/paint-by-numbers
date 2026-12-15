@@ -54,7 +54,7 @@ typedef struct {
 
 typedef struct {
     int color; // index of the color palette
-    int pointCount;
+    int point_count;
     point *border_points;
     int *neighbour_facets;
     bool neighbour_facet_dirty;
