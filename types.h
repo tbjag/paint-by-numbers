@@ -65,8 +65,6 @@ typedef struct {
 } facet;
 
 typedef struct {
-    int width;
-    int height;
     facet *facets;
     int *facet_map; // width * height, facet id per pixel
 } facet_result;
